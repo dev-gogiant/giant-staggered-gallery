@@ -1,0 +1,1456 @@
+<?xml version="1.0"?><artefact xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="artefact.xsd" name="Staggered Gallery Slider" slug="telex-staggered-gallery" type="code-package" schemaVersion="2">
+  <file path="readme.txt">
+    <description>This file contains the readme information for the block. It is used to provide information about the block, its usage, and any other relevant details.</description>
+    <content><![CDATA[=== Staggered Gallery ===
+
+Contributors:      WordPress Telex
+Tags:              block, gallery, animations, responsive
+Tested up to:      6.8
+Stable tag:        0.1.0
+License:           GPLv2 or later
+License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+
+A cinematic staggered image gallery with scroll reveal animations.
+
+== Description ==
+
+Staggered Gallery is a premium WordPress block that creates visually stunning image galleries with sophisticated scroll reveal animations. Perfect for portfolios, photo showcases, and creative websites.
+
+**Key Features:**
+
+* **Cinematic 8-Column Layout**: Displays 8 images at once with elegant overflow showing half images on either side
+* **Artistic Stagger Effect**: Images display with sophisticated vertical offsets for a dynamic, professional look
+* **Scroll Reveal Animations**: Images elegantly fade in and slide up as they enter the viewport using IntersectionObserver
+* **Hover Effects**: Images lift and scale on hover-capable devices for enhanced interactivity
+* **Performance Optimized**: Efficient animations and lazy loading for fast page performance
+* **Easy to Use**: Intuitive block editor interface for adding and managing images
+* **Fully Responsive**: Adapts beautifully to all screen sizes
+
+**Perfect For:**
+
+* Photography portfolios
+* Product galleries
+* Creative showcases
+* Design studios
+* Architecture firms
+* Art galleries
+* Fashion lookbooks
+
+== Installation ==
+
+1. Upload the plugin files to the `/wp-content/plugins/telex-staggered-gallery` directory, or install the plugin through the WordPress plugins screen directly.
+2. Activate the plugin through the 'Plugins' screen in WordPress
+3. Add the "Staggered Gallery" block to any post or page
+4. Upload your images
+5. Publish and enjoy your stunning staggered gallery!
+
+== Frequently Asked Questions ==
+
+= How many images can I add to the gallery? =
+
+You can add as many images as you need. The gallery displays 8 images at once with elegant overflow.
+
+= Does it work on mobile devices? =
+
+Yes! The gallery is fully responsive and adapts beautifully to all screen sizes.
+
+= Can I customize the stagger effect? =
+
+The stagger effect uses carefully calculated CSS transforms for optimal visual appeal across all 8 columns.
+
+= Does it impact page performance? =
+
+No, the block uses IntersectionObserver for efficient scroll detection and only animates images as they enter the viewport, ensuring excellent performance.
+
+== Changelog ==
+
+= 0.1.0 =
+* Initial release
+* 8-column grid layout with overflow
+* Scroll reveal animations with fade and slide effects
+* Hover effects with lift and scale
+* IntersectionObserver implementation
+* Full block editor integration
+
+== Technical Details ==
+
+The block uses modern web technologies including:
+* CSS Grid for responsive layouts
+* CSS Custom Properties for dynamic styling
+* IntersectionObserver API for performance-optimized scroll detection
+* CSS Transforms for smooth animations
+
+No external dependencies required - everything is built with native WordPress and modern CSS/JavaScript.
+]]></content>
+  </file>
+  <file path="telex-staggered-gallery.php">
+    <description>This file contains the block registration code in the form of a single block plugin. Any other plugin related functionality should be added to this file. All block rendering functionality should go to the `render.php` file.</description>
+    <content><![CDATA[<?php
+/**
+ * Plugin Name:       Staggered Gallery Slider
+ * Description:       A cinematic staggered image gallery with scroll reveal animations and slider functionality. Features responsive grid layouts, smooth transitions, and interactive controls.
+ * Version:           0.1.0
+ * Requires at least: 6.1
+ * Requires PHP:      7.4
+ * Author:            WordPress Telex
+ * License:           GPLv2 or later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       telex-staggered-gallery
+ *
+ * @package TelexStaggeredGallery
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Registers the block using the metadata loaded from the `block.json` file.
+ * Behind the scenes, it registers also all assets so they can be enqueued
+ * through the block editor in the corresponding context.
+ *
+ * @see https://developer.wordpress.org/reference/functions/register_block_type/
+ */
+function telex_staggered_gallery_block_init() {
+	register_block_type( __DIR__ . '/build/' );
+}
+add_action( 'init', 'telex_staggered_gallery_block_init' );]]></content>
+  </file>
+  <file path="src/block.json">
+    <description>This file contains metadata about the block including its name, title, category, icon, and other properties.</description>
+    <content><![CDATA[{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "telex/staggered-gallery-slider",
+	"version": "0.1.0",
+	"title": "Staggered Gallery Slider",
+	"category": "media",
+	"icon": "images-alt2",
+	"description": "A cinematic staggered image gallery with scroll reveal animations.",
+	"example": {
+		"attributes": {
+			"images": [
+				{
+					"id": 1,
+					"url": "https://via.placeholder.com/600x400",
+					"alt": "Gallery image 1"
+				},
+				{
+					"id": 2,
+					"url": "https://via.placeholder.com/600x400",
+					"alt": "Gallery image 2"
+				},
+				{
+					"id": 3,
+					"url": "https://via.placeholder.com/600x400",
+					"alt": "Gallery image 3"
+				}
+			]
+		}
+	},
+	"attributes": {
+		"images": {
+			"type": "array",
+			"default": [],
+			"items": {
+				"type": "object"
+			}
+		},
+		"align": {
+			"type": "string",
+			"default": "wide"
+		},
+		"autoScrollDuration": {
+			"type": "number",
+			"default": 5000
+		},
+		"aspectRatio": {
+			"type": "string",
+			"default": "1-1"
+		},
+		"imageGap": {
+			"type": "number",
+			"default": 0
+		},
+		"enableStagger": {
+			"type": "boolean",
+			"default": true
+		},
+		"itemsPerSlideDesktop": {
+			"type": "number",
+			"default": 4
+		},
+		"itemsPerSlideTablet": {
+			"type": "number",
+			"default": 3
+		},
+		"itemsPerSlideMobile": {
+			"type": "number",
+			"default": 2
+		},
+		"showControls": {
+			"type": "boolean",
+			"default": false
+		},
+		"controlsStyle": {
+			"type": "string",
+			"default": "arrows"
+		},
+		"controlsColor": {
+			"type": "string",
+			"default": "#000000"
+		},
+		"controlsBackground": {
+			"type": "string",
+			"default": "#ffffff"
+		},
+		"controlsSize": {
+			"type": "number",
+			"default": 48
+		},
+		"scrollStyle": {
+			"type": "string",
+			"default": "continuous"
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": ["wide", "full"]
+	},
+	"textdomain": "telex-staggered-gallery",
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"viewScript": "file:./view.js",
+	"render": "file:./render.php"
+}]]></content>
+  </file>
+  <file path="src/index.js">
+    <description>This file registers the block, specifies the edit and save functions, and loads the block's metadata</description>
+    <content><![CDATA[
+/**
+ * Registers a new block provided a unique name and an object defining its behavior.
+ *
+ * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-registration/
+ */
+import { registerBlockType } from '@wordpress/blocks';
+
+/**
+ * Lets webpack process CSS, SASS or SCSS files referenced in JavaScript files.
+ * All files containing `style` keyword are bundled together. The code used
+ * gets applied both to the front of your site and to the editor.
+ *
+ * @see https://www.npmjs.com/package/@wordpress/scripts#using-css
+ */
+import './style.scss';
+
+/**
+ * Internal dependencies
+ */
+import Edit from './edit';
+import metadata from './block.json';
+
+/**
+ * Every block starts by registering a new block type definition.
+ *
+ * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-registration/
+ */
+registerBlockType( metadata.name, {
+	/**
+	 * @see ./edit.js
+	 */
+	edit: Edit,
+} );
+	]]></content>
+  </file>
+  <file path="src/edit.js">
+    <description>This file contains the edit function for the block which is responsible for rendering the block in the editor.</description>
+    <content><![CDATA[/**
+ * Retrieves the translation of text.
+ *
+ * @see https://developer.wordpress.org/block-editor/reference-guides/packages/packages-i18n/
+ */
+import { __ } from '@wordpress/i18n';
+
+/**
+ * React hook that is used to mark the block wrapper element.
+ * It provides all the necessary props like the class name.
+ *
+ * @see https://developer.wordpress.org/block-editor/reference-guides/packages/packages-block-editor/#useblockprops
+ */
+import { useBlockProps, MediaPlaceholder, MediaUpload, InspectorControls } from '@wordpress/block-editor';
+import { Button, Placeholder, PanelBody, RangeControl, SelectControl, ToggleControl, ColorPicker } from '@wordpress/components';
+
+/**
+ * Lets webpack process CSS, SASS or SCSS files referenced in JavaScript files.
+ * Those files can contain any CSS code that gets applied to the editor.
+ *
+ * @see https://www.npmjs.com/package/@wordpress/scripts#using-css
+ */
+import './editor.scss';
+
+/**
+ * The edit function describes the structure of your block in the context of the
+ * editor. This represents what the editor will render when the block is used.
+ *
+ * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-edit-save/#edit
+ *
+ * @param {Object} props - Block properties
+ * @return {Element} Element to render.
+ */
+export default function Edit( { attributes, setAttributes } ) {
+	const { 
+		images, 
+		autoScrollDuration, 
+		aspectRatio, 
+		imageGap, 
+		enableStagger,
+		itemsPerSlideDesktop,
+		itemsPerSlideTablet,
+		itemsPerSlideMobile,
+		showControls,
+		controlsStyle,
+		controlsColor,
+		controlsBackground,
+		controlsSize,
+		scrollStyle
+	} = attributes;
+
+	const blockProps = useBlockProps( {
+		className: 'staggered-gallery-slider-editor',
+	} );
+
+	const onSelectImages = ( newImages ) => {
+		setAttributes( {
+			images: newImages.map( ( image ) => ( {
+				id: image.id,
+				url: image.url,
+				alt: image.alt || '',
+				caption: image.caption || '',
+			} ) ),
+		} );
+	};
+
+	const removeImage = ( index ) => {
+		const newImages = [ ...images ];
+		newImages.splice( index, 1 );
+		setAttributes( { images: newImages } );
+	};
+
+	if ( images.length === 0 ) {
+		return (
+			<div { ...blockProps }>
+				<Placeholder
+					icon="images-alt2"
+					label={ __( 'Staggered Gallery', 'telex-staggered-gallery' ) }
+					instructions={ __( 'Upload images to create a stunning scrolling gallery with customizable animations and controls.', 'telex-staggered-gallery' ) }
+				>
+					<MediaPlaceholder
+						icon="images-alt2"
+						labels={ {
+							title: __( 'Staggered Gallery', 'telex-staggered-gallery' ),
+							instructions: __( 'Upload images or pick from your media library.', 'telex-staggered-gallery' ),
+						} }
+						onSelect={ onSelectImages }
+						accept="image/*"
+						allowedTypes={ [ 'image' ] }
+						multiple
+					/>
+				</Placeholder>
+			</div>
+		);
+	}
+
+	return (
+		<>
+			<InspectorControls>
+				<PanelBody title={ __( 'Layout Settings', 'telex-staggered-gallery' ) } initialOpen={ true }>
+					<RangeControl
+						label={ __( 'Images Per Slide (Desktop)', 'telex-staggered-gallery' ) }
+						value={ itemsPerSlideDesktop }
+						onChange={ ( value ) => setAttributes( { itemsPerSlideDesktop: value } ) }
+						min={ 2 }
+						max={ 8 }
+						step={ 1 }
+					/>
+
+					<RangeControl
+						label={ __( 'Images Per Slide (Tablet)', 'telex-staggered-gallery' ) }
+						value={ itemsPerSlideTablet }
+						onChange={ ( value ) => setAttributes( { itemsPerSlideTablet: value } ) }
+						min={ 2 }
+						max={ 6 }
+						step={ 1 }
+					/>
+
+					<RangeControl
+						label={ __( 'Images Per Slide (Mobile)', 'telex-staggered-gallery' ) }
+						value={ itemsPerSlideMobile }
+						onChange={ ( value ) => setAttributes( { itemsPerSlideMobile: value } ) }
+						min={ 1 }
+						max={ 4 }
+						step={ 1 }
+					/>
+
+					<ToggleControl
+						label={ __( 'Enable Vertical Stagger', 'telex-staggered-gallery' ) }
+						checked={ enableStagger }
+						onChange={ ( value ) => setAttributes( { enableStagger: value } ) }
+						help={ __( 'Offset images vertically for a cinematic effect', 'telex-staggered-gallery' ) }
+					/>
+				</PanelBody>
+
+				<PanelBody title={ __( 'Scroll Settings', 'telex-staggered-gallery' ) }>
+					<SelectControl
+						label={ __( 'Scroll Style', 'telex-staggered-gallery' ) }
+						value={ scrollStyle }
+						options={ [
+							{ label: __( 'Continuous Smooth', 'telex-staggered-gallery' ), value: 'continuous' },
+							{ label: __( 'Slide (Snap to Item)', 'telex-staggered-gallery' ), value: 'slide' },
+							{ label: __( 'Fade Transition', 'telex-staggered-gallery' ), value: 'fade' },
+						] }
+						onChange={ ( value ) => setAttributes( { scrollStyle: value } ) }
+						help={ __( 'Choose how the gallery transitions between images', 'telex-staggered-gallery' ) }
+					/>
+
+					<RangeControl
+						label={ __( 'Animation Speed (seconds)', 'telex-staggered-gallery' ) }
+						value={ autoScrollDuration / 1000 }
+						onChange={ ( value ) => setAttributes( { autoScrollDuration: value * 1000 } ) }
+						min={ 2 }
+						max={ 15 }
+						step={ 0.5 }
+						help={ scrollStyle === 'continuous' 
+							? __( 'Time to scroll one image width', 'telex-staggered-gallery' )
+							: __( 'Time between transitions', 'telex-staggered-gallery' )
+						}
+					/>
+				</PanelBody>
+
+				<PanelBody title={ __( 'Navigation Controls', 'telex-staggered-gallery' ) }>
+					<ToggleControl
+						label={ __( 'Show Navigation Controls', 'telex-staggered-gallery' ) }
+						checked={ showControls }
+						onChange={ ( value ) => setAttributes( { showControls: value } ) }
+					/>
+
+					{ showControls && (
+						<>
+							<SelectControl
+								label={ __( 'Control Style', 'telex-staggered-gallery' ) }
+								value={ controlsStyle }
+								options={ [
+									{ label: __( 'Arrows', 'telex-staggered-gallery' ), value: 'arrows' },
+									{ label: __( 'Chevrons', 'telex-staggered-gallery' ), value: 'chevrons' },
+									{ label: __( 'Circles', 'telex-staggered-gallery' ), value: 'circles' },
+									{ label: __( 'Minimal', 'telex-staggered-gallery' ), value: 'minimal' },
+								] }
+								onChange={ ( value ) => setAttributes( { controlsStyle: value } ) }
+							/>
+
+							<RangeControl
+								label={ __( 'Control Size (px)', 'telex-staggered-gallery' ) }
+								value={ controlsSize }
+								onChange={ ( value ) => setAttributes( { controlsSize: value } ) }
+								min={ 32 }
+								max={ 80 }
+								step={ 4 }
+							/>
+
+							<div style={{ marginBottom: '16px' }}>
+								<label style={{ display: 'block', marginBottom: '8px', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>
+									{ __( 'Icon Color', 'telex-staggered-gallery' ) }
+								</label>
+								<ColorPicker
+									color={ controlsColor }
+									onChangeComplete={ ( value ) => setAttributes( { controlsColor: value.hex } ) }
+									disableAlpha
+								/>
+							</div>
+
+							<div style={{ marginBottom: '16px' }}>
+								<label style={{ display: 'block', marginBottom: '8px', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>
+									{ __( 'Background Color', 'telex-staggered-gallery' ) }
+								</label>
+								<ColorPicker
+									color={ controlsBackground }
+									onChangeComplete={ ( value ) => setAttributes( { controlsBackground: value.hex } ) }
+									disableAlpha
+								/>
+							</div>
+						</>
+					) }
+				</PanelBody>
+
+				<PanelBody title={ __( 'Image Settings', 'telex-staggered-gallery' ) }>
+					<SelectControl
+						label={ __( 'Aspect Ratio', 'telex-staggered-gallery' ) }
+						value={ aspectRatio }
+						options={ [
+							{ label: __( 'Square (1:1)', 'telex-staggered-gallery' ), value: '1-1' },
+							{ label: __( 'Portrait (3:4)', 'telex-staggered-gallery' ), value: '3-4' },
+							{ label: __( 'Landscape (4:3)', 'telex-staggered-gallery' ), value: '4-3' },
+							{ label: __( 'Wide (16:9)', 'telex-staggered-gallery' ), value: '16-9' },
+							{ label: __( 'Tall (2:3)', 'telex-staggered-gallery' ), value: '2-3' },
+						] }
+						onChange={ ( value ) => setAttributes( { aspectRatio: value } ) }
+					/>
+
+					<RangeControl
+						label={ __( 'Gap Between Images', 'telex-staggered-gallery' ) }
+						value={ imageGap }
+						onChange={ ( value ) => setAttributes( { imageGap: value } ) }
+						min={ 0 }
+						max={ 4 }
+						step={ 0.25 }
+						help={ __( 'Spacing in rem units (0 = no gap)', 'telex-staggered-gallery' ) }
+					/>
+				</PanelBody>
+			</InspectorControls>
+
+			<div { ...blockProps }>
+				<div className="staggered-gallery-editor-header">
+					<div className="editor-info">
+						<span className="image-count">
+							{ images.length } { __( 'images', 'telex-staggered-gallery' ) }
+						</span>
+						<span className="layout-info">
+							{ itemsPerSlideDesktop }/{ itemsPerSlideTablet }/{ itemsPerSlideMobile } { __( 'per slide', 'telex-staggered-gallery' ) }
+						</span>
+						<span className="scroll-info">
+							{ scrollStyle } ({ autoScrollDuration / 1000 }s)
+						</span>
+						{ showControls && (
+							<span className="controls-info">
+								✓ { __( 'Controls', 'telex-staggered-gallery' ) }
+							</span>
+						) }
+					</div>
+					<MediaUpload
+						onSelect={ onSelectImages }
+						allowedTypes={ [ 'image' ] }
+						multiple
+						value={ images.map( ( img ) => img.id ) }
+						render={ ( { open } ) => (
+							<Button variant="secondary" onClick={ open }>
+								{ __( 'Edit Gallery', 'telex-staggered-gallery' ) }
+							</Button>
+						) }
+					/>
+				</div>
+
+				<div className="staggered-gallery-preview">
+					<div className="gallery-grid">
+						{ images.map( ( image, index ) => (
+							<div key={ image.id } className="gallery-item" data-stagger-index={ index }>
+								<div className="image-wrapper">
+									<img src={ image.url } alt={ image.alt } />
+									<button
+										className="remove-image"
+										onClick={ () => removeImage( index ) }
+										aria-label={ __( 'Remove image', 'telex-staggered-gallery' ) }
+									>
+										×
+									</button>
+								</div>
+							</div>
+						) ) }
+					</div>
+				</div>
+			</div>
+		</>
+	);
+}]]></content>
+  </file>
+  <file path="src/save.js">
+    <description>This file contains the save function for the block which is responsible for creating the static result of rendering the block on the client to display the saved result on the front end.</description>
+    <content><![CDATA[
+	]]></content>
+  </file>
+  <file path="src/style.scss">
+    <description>This file contains styles for the block in the front end.</description>
+    <content><![CDATA[/**
+ * Frontend styles for the Staggered Gallery block
+ */
+
+.wp-block-telex-staggered-gallery-slider {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	padding: 4rem 0;
+
+	&.alignwide,
+	&.alignfull {
+		margin-left: auto;
+		margin-right: auto;
+	}
+
+	// Fade overlay on left edge - covers the half image
+	&::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		width: calc((100% / var(--items-per-slide, 5)) * 0.5 + 2%);
+		background: linear-gradient(to right, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 100%);
+		z-index: 10;
+		pointer-events: none;
+	}
+
+	// Fade overlay on right edge - covers the half image
+	&::after {
+		content: '';
+		position: absolute;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		width: calc((100% / var(--items-per-slide, 5)) * 0.5 + 2%);
+		background: linear-gradient(to left, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 100%);
+		z-index: 10;
+		pointer-events: none;
+	}
+}
+
+.staggered-gallery-container {
+	position: relative;
+	width: 100%;
+	overflow: visible;
+}
+
+.staggered-gallery-track {
+	display: flex;
+	transition: transform 0.1s linear;
+	padding: 2rem 0;
+	will-change: transform;
+
+	@media (max-width: 1024px) {
+		padding: 1.5rem 0;
+	}
+
+	@media (max-width: 768px) {
+		padding: 1rem 0;
+	}
+
+	// Fade transition style
+	&.fade-transition {
+		transition: opacity 0.6s ease-in-out;
+	}
+
+	// Slide transition style
+	&.slide-transition {
+		transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+}
+
+.gallery-item {
+	position: relative;
+	opacity: 0;
+	transform: translateY(40px);
+	transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+				transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+
+	&.revealed {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	// Cloned items should always be visible
+	&.clone {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	@for $i from 0 through 7 {
+		&:nth-child(#{$i + 1}) {
+			transition-delay: #{$i * 0.1}s;
+		}
+	}
+}
+
+.image-wrapper {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	border-radius: 0;
+	background: #f0f0f0;
+	transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+				box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+	img {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	@media (hover: hover) {
+		&:hover {
+			transform: translateY(-12px) scale(1.03);
+			box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
+
+			img {
+				transform: scale(1.08);
+			}
+		}
+	}
+}
+
+// Aspect ratio variations
+.aspect-ratio-1-1 .image-wrapper {
+	padding-bottom: 100%;
+}
+
+.aspect-ratio-3-4 .image-wrapper {
+	padding-bottom: 133.33%;
+}
+
+.aspect-ratio-4-3 .image-wrapper {
+	padding-bottom: 75%;
+}
+
+.aspect-ratio-16-9 .image-wrapper {
+	padding-bottom: 56.25%;
+}
+
+.aspect-ratio-2-3 .image-wrapper {
+	padding-bottom: 150%;
+}
+
+// Gap variations - using CSS custom properties
+.staggered-gallery-track {
+	gap: var(--gallery-gap, 0rem);
+}
+
+// Dynamic items per slide using CSS custom properties
+.gallery-item {
+	flex: 0 0 calc((100% - (var(--gallery-gap, 0rem) * (var(--items-per-slide, 5) - 1))) / var(--items-per-slide, 5));
+}
+
+// Vertical stagger when enabled
+.enable-stagger {
+	.gallery-item {
+		// Desktop: variable columns
+		&:nth-child(8n+1) { margin-top: 0; }
+		&:nth-child(8n+2) { margin-top: 3rem; }
+		&:nth-child(8n+3) { margin-top: -2rem; }
+		&:nth-child(8n+4) { margin-top: 2rem; }
+		&:nth-child(8n+5) { margin-top: -1rem; }
+		&:nth-child(8n+6) { margin-top: 2.5rem; }
+		&:nth-child(8n+7) { margin-top: -1.5rem; }
+		&:nth-child(8n) { margin-top: 1.5rem; }
+
+		// Tablet
+		@media (max-width: 1024px) {
+			&:nth-child(8n+1),
+			&:nth-child(8n+2),
+			&:nth-child(8n+3),
+			&:nth-child(8n+4),
+			&:nth-child(8n+5),
+			&:nth-child(8n+6),
+			&:nth-child(8n+7),
+			&:nth-child(8n) {
+				margin-top: 0;
+			}
+
+			&:nth-child(6n+1) { margin-top: 0; }
+			&:nth-child(6n+2) { margin-top: 2.5rem; }
+			&:nth-child(6n+3) { margin-top: -1.5rem; }
+			&:nth-child(6n+4) { margin-top: 2rem; }
+			&:nth-child(6n+5) { margin-top: -1rem; }
+			&:nth-child(6n) { margin-top: 1.5rem; }
+		}
+
+		// Mobile
+		@media (max-width: 768px) {
+			&:nth-child(6n+1),
+			&:nth-child(6n+2),
+			&:nth-child(6n+3),
+			&:nth-child(6n+4),
+			&:nth-child(6n+5),
+			&:nth-child(6n) {
+				margin-top: 0;
+			}
+
+			&:nth-child(4n+1) { margin-top: 0; }
+			&:nth-child(4n+2) { margin-top: 2rem; }
+			&:nth-child(4n+3) { margin-top: -1rem; }
+			&:nth-child(4n) { margin-top: 1.5rem; }
+		}
+	}
+}
+
+// Navigation Controls
+.gallery-controls {
+	position: absolute;
+	top: 50%;
+	width: 100%;
+	z-index: 20;
+	pointer-events: none;
+	display: flex;
+	justify-content: space-between;
+	padding: 0 1rem;
+	transform: translateY(-50%);
+
+	@media (max-width: 768px) {
+		padding: 0 0.5rem;
+	}
+}
+
+.gallery-control {
+	pointer-events: all;
+	border: none;
+	cursor: pointer;
+	transition: all 0.3s ease;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	line-height: 1;
+
+	&:hover:not(:disabled) {
+		transform: scale(1.1);
+		opacity: 1 !important;
+	}
+
+	&:disabled {
+		opacity: 0.3;
+		cursor: not-allowed;
+	}
+
+	// Arrow style
+	&.style-arrows {
+		border-radius: 4px;
+	
+		&::before {
+			content: '';
+			display: block;
+			width: 0;
+			height: 0;
+			border-style: solid;
+		}
+
+		&.prev::before {
+			border-width: 0.4em 0.6em 0.4em 0;
+			border-color: transparent currentColor transparent transparent;
+		}
+
+		&.next::before {
+			border-width: 0.4em 0 0.4em 0.6em;
+			border-color: transparent transparent transparent currentColor;
+		}
+	}
+
+	// Chevron style
+	&.style-chevrons {
+		border-radius: 50%;
+
+		&::before {
+			content: '';
+			display: block;
+			width: 0.4em;
+			height: 0.4em;
+			border-right: 2px solid currentColor;
+			border-bottom: 2px solid currentColor;
+		}
+
+		&.prev::before {
+			transform: rotate(135deg);
+		}
+
+		&.next::before {
+			transform: rotate(-45deg);
+		}
+	}
+
+	// Circle style
+	&.style-circles {
+		border-radius: 50%;
+		position: relative;
+
+		&::after {
+			content: '';
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: 50%;
+			height: 50%;
+			border-radius: 50%;
+			border: 2px solid currentColor;
+			transform: translate(-50%, -50%);
+		}
+
+		&::before {
+			content: '';
+			position: absolute;
+			top: 50%;
+			width: 0.3em;
+			height: 0.3em;
+			border-right: 2px solid currentColor;
+			border-bottom: 2px solid currentColor;
+		}
+
+		&.prev::before {
+			left: 55%;
+			transform: translate(-50%, -50%) rotate(135deg);
+		}
+
+		&.next::before {
+			left: 45%;
+			transform: translate(-50%, -50%) rotate(-45deg);
+		}
+	}
+
+	// Minimal style
+	&.style-minimal {
+		border-radius: 2px;
+		background: transparent !important;
+
+		&::before {
+			content: '';
+			display: block;
+			width: 1.5em;
+			height: 2px;
+			background: currentColor;
+			position: relative;
+		}
+
+		&::after {
+			content: '';
+			position: absolute;
+			top: 50%;
+			width: 0.6em;
+			height: 0.6em;
+			border-top: 2px solid currentColor;
+		}
+
+		&.prev::after {
+			left: 0.3em;
+			border-left: 2px solid currentColor;
+			transform: translateY(-50%) rotate(-45deg);
+		}
+
+		&.next::after {
+			right: 0.3em;
+			border-right: 2px solid currentColor;
+			transform: translateY(-50%) rotate(45deg);
+		}
+	}
+}
+
+// Accessibility
+@media (prefers-reduced-motion: reduce) {
+	.gallery-item,
+	.image-wrapper,
+	.image-wrapper img,
+	.gallery-control {
+		transition: none;
+	}
+	
+	.staggered-gallery-track {
+		animation: none !important;
+		transition: none !important;
+	}
+}]]></content>
+  </file>
+  <file path="src/editor.scss">
+    <description>This file contains styles for the block in the editor.</description>
+    <content><![CDATA[/**
+ * Editor-specific styles for the Staggered Gallery Slider block
+ */
+
+.staggered-gallery-slider-editor {
+	padding: 1.5rem;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.staggered-gallery-editor-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 1.5rem;
+	padding-bottom: 1rem;
+	border-bottom: 1px solid #e0e0e0;
+
+	.editor-info {
+		display: flex;
+		gap: 1.5rem;
+		align-items: center;
+		font-size: 14px;
+		color: #555;
+
+		.image-count {
+			font-weight: 600;
+		}
+
+		.auto-scroll-info {
+			color: #777;
+			font-style: italic;
+		}
+	}
+}
+
+.staggered-gallery-preview {
+	.gallery-grid {
+		display: grid;
+		gap: 1rem;
+		grid-template-columns: repeat(2, 1fr);
+
+		@media (min-width: 782px) {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		@media (min-width: 1200px) {
+			grid-template-columns: repeat(4, 1fr);
+		}
+	}
+
+	.gallery-item {
+		position: relative;
+		opacity: 1;
+		transform: none;
+	}
+
+	.image-wrapper {
+		position: relative;
+		width: 100%;
+		padding-bottom: 100%;
+		overflow: hidden;
+		border-radius: 4px;
+		background: #f9f9f9;
+		border: 1px solid #e0e0e0;
+
+		img {
+			position: absolute;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+
+		&:hover {
+			.remove-image {
+				opacity: 1;
+			}
+		}
+	}
+
+	.remove-image {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		width: 32px;
+		height: 32px;
+		border: none;
+		background: rgba(0, 0, 0, 0.8);
+		color: white;
+		border-radius: 50%;
+		font-size: 20px;
+		line-height: 1;
+		cursor: pointer;
+		opacity: 0;
+		transition: opacity 0.2s ease, transform 0.2s ease;
+		z-index: 10;
+
+		&:hover {
+			background: rgba(220, 38, 38, 0.9);
+			transform: scale(1.1);
+		}
+	}
+}
+
+// Inspector controls styling
+.components-panel__body {
+	.components-range-control {
+		margin-bottom: 1.5rem;
+	}
+}]]></content>
+  </file>
+  <file path="src/view.js">
+    <description>This file contains the view function for the block which is responsible for rendering interactive behaviors of the block on the front end.</description>
+    <content><![CDATA[/**
+ * Frontend JavaScript for the Staggered Gallery block
+ * Handles scroll reveal animations and various scroll styles with optional navigation controls
+ */
+
+document.addEventListener('DOMContentLoaded', function() {
+	const galleries = document.querySelectorAll('.wp-block-telex-staggered-gallery-slider');
+
+	galleries.forEach(gallery => {
+		initGallery(gallery);
+	});
+
+	function initGallery(gallery) {
+		const track = gallery.querySelector('.staggered-gallery-track');
+		const originalItems = Array.from(gallery.querySelectorAll('.gallery-item'));
+		const autoScrollDuration = parseInt(gallery.dataset.autoScrollDuration) || 5000;
+		const scrollStyle = gallery.dataset.scrollStyle || 'continuous';
+		const enableStagger = gallery.dataset.enableStagger === 'true';
+		const showControls = gallery.dataset.showControls === 'true';
+		const itemsPerSlideDesktop = parseInt(gallery.dataset.itemsPerSlideDesktop) || 4;
+		const itemsPerSlideTablet = parseInt(gallery.dataset.itemsPerSlideTablet) || 3;
+		const itemsPerSlideMobile = parseInt(gallery.dataset.itemsPerSlideMobile) || 2;
+		
+		let currentPosition = 0;
+		let animationId = null;
+		let itemsPerSlide = itemsPerSlideDesktop;
+		let itemWidth = 0;
+		let gap = 0;
+		let isHovered = false;
+		let currentIndex = 0;
+
+		if (originalItems.length === 0) return;
+
+		// Apply stagger class if enabled
+		if (enableStagger) {
+			gallery.classList.add('enable-stagger');
+		} else {
+			gallery.classList.remove('enable-stagger');
+		}
+
+		// Calculate items per slide based on viewport
+		function updateItemsPerSlide() {
+			const width = window.innerWidth;
+			if (width <= 768) {
+				itemsPerSlide = itemsPerSlideMobile;
+			} else if (width <= 1024) {
+				itemsPerSlide = itemsPerSlideTablet;
+			} else {
+				itemsPerSlide = itemsPerSlideDesktop;
+			}
+			// Update CSS custom property
+			gallery.style.setProperty('--items-per-slide', itemsPerSlide + 1);
+		}
+
+		// Clone items for infinite loop
+		function setupInfiniteLoop() {
+			// Clear existing clones
+			const existingClones = track.querySelectorAll('.gallery-item.clone');
+			existingClones.forEach(clone => clone.remove());
+
+			// Clone enough items for seamless looping (3x the original set)
+			for (let i = 0; i < 3; i++) {
+				originalItems.forEach(item => {
+					const clone = item.cloneNode(true);
+					clone.classList.add('clone', 'revealed');
+					track.appendChild(clone);
+				});
+			}
+		}
+
+		// Initialize IntersectionObserver for scroll reveal of original items
+		const observerOptions = {
+			root: null,
+			rootMargin: '0px',
+			threshold: 0.1
+		};
+
+		const observer = new IntersectionObserver((entries) => {
+			entries.forEach(entry => {
+				if (entry.isIntersecting) {
+					entry.target.classList.add('revealed');
+				}
+			});
+		}, observerOptions);
+
+		// Observe original items only
+		originalItems.forEach(item => {
+			observer.observe(item);
+		});
+
+		// Calculate dimensions
+		function updateDimensions() {
+			const allItems = track.querySelectorAll('.gallery-item');
+			if (allItems.length === 0) return;
+			
+			itemWidth = allItems[0].offsetWidth;
+			gap = parseFloat(getComputedStyle(track).gap) || 0;
+		}
+
+		// Update slider position
+		function updateSlider() {
+			if (!track) return;
+			
+			if (scrollStyle === 'fade') {
+				// Fade transition
+				const allItems = track.querySelectorAll('.gallery-item');
+				allItems.forEach((item, index) => {
+					if (index >= currentIndex && index < currentIndex + itemsPerSlide) {
+						item.style.opacity = '1';
+						item.style.display = 'block';
+					} else {
+						item.style.opacity = '0';
+						setTimeout(() => {
+							if (item.style.opacity === '0') {
+								item.style.display = 'none';
+							}
+						}, 600);
+					}
+				});
+			} else {
+				// Slide transition (both continuous and snap)
+				track.style.transform = `translateX(${-currentPosition}px)`;
+				
+				// Reset position when we've scrolled past the first set of originals
+				const totalWidth = (itemWidth + gap) * originalItems.length;
+				if (currentPosition >= totalWidth) {
+					currentPosition -= totalWidth;
+					track.style.transition = 'none';
+					track.style.transform = `translateX(${-currentPosition}px)`;
+					// Force reflow
+					void track.offsetWidth;
+					if (scrollStyle === 'continuous') {
+						track.style.transition = 'transform 0.1s linear';
+					} else {
+						track.style.transition = 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+					}
+				}
+			}
+		}
+
+		// Continuous scroll animation
+		function animateContinuous() {
+			if (!isHovered && itemWidth > 0) {
+				const pixelsPerMs = (itemWidth + gap) / autoScrollDuration;
+				const pixelsPerFrame = pixelsPerMs * 16.67; // ~60fps
+				
+				currentPosition += pixelsPerFrame;
+				updateSlider();
+			}
+			
+			animationId = requestAnimationFrame(animateContinuous);
+		}
+
+		// Slide animation (snap to items)
+		function animateSlide() {
+			if (!isHovered) {
+				currentIndex = (currentIndex + 1) % originalItems.length;
+				currentPosition = currentIndex * (itemWidth + gap);
+				updateSlider();
+			}
+			
+			setTimeout(animateSlide, autoScrollDuration);
+		}
+
+		// Fade animation
+		function animateFade() {
+			if (!isHovered) {
+				currentIndex = (currentIndex + 1) % originalItems.length;
+				updateSlider();
+			}
+			
+			setTimeout(animateFade, autoScrollDuration);
+		}
+
+		// Start animation based on scroll style
+		function startAnimation() {
+			if (animationId) {
+				cancelAnimationFrame(animationId);
+			}
+
+			if (scrollStyle === 'continuous') {
+				track.style.transition = 'transform 0.1s linear';
+				animateContinuous();
+			} else if (scrollStyle === 'slide') {
+				track.style.transition = 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+				animateSlide();
+			} else if (scrollStyle === 'fade') {
+				track.classList.add('fade-transition');
+				animateFade();
+			}
+		}
+
+		// Stop animation
+		function stopAnimation() {
+			if (animationId) {
+				cancelAnimationFrame(animationId);
+				animationId = null;
+			}
+		}
+
+		// Navigation controls
+		if (showControls) {
+			const controlsContainer = document.createElement('div');
+			controlsContainer.className = 'gallery-controls';
+
+			const controlsStyle = gallery.dataset.controlsStyle || 'arrows';
+			const controlsColor = gallery.dataset.controlsColor || '#000000';
+			const controlsBackground = gallery.dataset.controlsBackground || '#ffffff';
+			const controlsSize = parseInt(gallery.dataset.controlsSize) || 48;
+
+			const prevButton = document.createElement('button');
+			prevButton.className = `gallery-control prev style-${controlsStyle}`;
+			prevButton.setAttribute('aria-label', 'Previous');
+			prevButton.style.width = `${controlsSize}px`;
+			prevButton.style.height = `${controlsSize}px`;
+			prevButton.style.color = controlsColor;
+			prevButton.style.backgroundColor = controlsBackground;
+			prevButton.style.fontSize = `${controlsSize * 0.4}px`;
+
+			const nextButton = document.createElement('button');
+			nextButton.className = `gallery-control next style-${controlsStyle}`;
+			nextButton.setAttribute('aria-label', 'Next');
+			nextButton.style.width = `${controlsSize}px`;
+			nextButton.style.height = `${controlsSize}px`;
+			nextButton.style.color = controlsColor;
+			nextButton.style.backgroundColor = controlsBackground;
+			nextButton.style.fontSize = `${controlsSize * 0.4}px`;
+
+			prevButton.addEventListener('click', () => {
+				isHovered = true;
+				if (scrollStyle === 'fade') {
+					currentIndex = (currentIndex - 1 + originalItems.length) % originalItems.length;
+				} else {
+					currentPosition -= (itemWidth + gap);
+					if (currentPosition < 0) {
+						currentPosition += (itemWidth + gap) * originalItems.length;
+					}
+				}
+				updateSlider();
+				setTimeout(() => { isHovered = false; }, 500);
+			});
+
+			nextButton.addEventListener('click', () => {
+				isHovered = true;
+				if (scrollStyle === 'fade') {
+					currentIndex = (currentIndex + 1) % originalItems.length;
+				} else {
+					currentPosition += (itemWidth + gap);
+				}
+				updateSlider();
+				setTimeout(() => { isHovered = false; }, 500);
+			});
+
+			controlsContainer.appendChild(prevButton);
+			controlsContainer.appendChild(nextButton);
+			gallery.appendChild(controlsContainer);
+		}
+
+		// Handle window resize
+		let resizeTimer;
+		window.addEventListener('resize', () => {
+			clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(() => {
+				const oldItemsPerSlide = itemsPerSlide;
+				updateItemsPerSlide();
+				
+				if (oldItemsPerSlide !== itemsPerSlide) {
+					stopAnimation();
+					setupInfiniteLoop();
+					updateDimensions();
+					startAnimation();
+				} else {
+					updateDimensions();
+				}
+			}, 250);
+		});
+
+		// Pause on hover
+		gallery.addEventListener('mouseenter', () => {
+			isHovered = true;
+		});
+		
+		gallery.addEventListener('mouseleave', () => {
+			isHovered = false;
+		});
+
+		// Pause on touch
+		gallery.addEventListener('touchstart', () => {
+			isHovered = true;
+		});
+		
+		gallery.addEventListener('touchend', () => {
+			setTimeout(() => {
+				isHovered = false;
+			}, 2000);
+		});
+
+		// Initialize
+		updateItemsPerSlide();
+		setupInfiniteLoop();
+		updateDimensions();
+		startAnimation();
+	}
+});]]></content>
+  </file>
+  <file path="src/render.php">
+    <description>This file contains the render callback function for the block, which is responsible for rendering the block content on the front end.</description>
+    <content><![CDATA[<?php
+/**
+ * Render callback for the Staggered Gallery block
+ *
+ * @param array    $attributes Block attributes.
+ * @param string   $content    Block content.
+ * @param WP_Block $block      Block instance.
+ * @return string Rendered block HTML.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$images = isset( $attributes['images'] ) ? $attributes['images'] : array();
+$auto_scroll_duration = isset( $attributes['autoScrollDuration'] ) ? $attributes['autoScrollDuration'] : 5000;
+$aspect_ratio = isset( $attributes['aspectRatio'] ) ? $attributes['aspectRatio'] : '1-1';
+$image_gap = isset( $attributes['imageGap'] ) ? $attributes['imageGap'] : 0;
+$enable_stagger = isset( $attributes['enableStagger'] ) ? $attributes['enableStagger'] : true;
+$items_per_slide_desktop = isset( $attributes['itemsPerSlideDesktop'] ) ? $attributes['itemsPerSlideDesktop'] : 4;
+$items_per_slide_tablet = isset( $attributes['itemsPerSlideTablet'] ) ? $attributes['itemsPerSlideTablet'] : 3;
+$items_per_slide_mobile = isset( $attributes['itemsPerSlideMobile'] ) ? $attributes['itemsPerSlideMobile'] : 2;
+$show_controls = isset( $attributes['showControls'] ) ? $attributes['showControls'] : false;
+$controls_style = isset( $attributes['controlsStyle'] ) ? $attributes['controlsStyle'] : 'arrows';
+$controls_color = isset( $attributes['controlsColor'] ) ? $attributes['controlsColor'] : '#000000';
+$controls_background = isset( $attributes['controlsBackground'] ) ? $attributes['controlsBackground'] : '#ffffff';
+$controls_size = isset( $attributes['controlsSize'] ) ? $attributes['controlsSize'] : 48;
+$scroll_style = isset( $attributes['scrollStyle'] ) ? $attributes['scrollStyle'] : 'continuous';
+
+if ( empty( $images ) ) {
+	return '<div ' . get_block_wrapper_attributes() . '><p>' . esc_html__( 'No images in gallery. Please add images in the editor.', 'telex-staggered-gallery' ) . '</p></div>';
+}
+
+$wrapper_attributes = get_block_wrapper_attributes(
+	array(
+		'data-auto-scroll-duration' => $auto_scroll_duration,
+		'data-aspect-ratio' => $aspect_ratio,
+		'data-image-gap' => $image_gap,
+		'data-enable-stagger' => $enable_stagger ? 'true' : 'false',
+		'data-items-per-slide-desktop' => $items_per_slide_desktop,
+		'data-items-per-slide-tablet' => $items_per_slide_tablet,
+		'data-items-per-slide-mobile' => $items_per_slide_mobile,
+		'data-show-controls' => $show_controls ? 'true' : 'false',
+		'data-controls-style' => $controls_style,
+		'data-controls-color' => $controls_color,
+		'data-controls-background' => $controls_background,
+		'data-controls-size' => $controls_size,
+		'data-scroll-style' => $scroll_style,
+		'class' => 'aspect-ratio-' . $aspect_ratio . ( $enable_stagger ? ' enable-stagger' : '' ),
+		'style' => '--gallery-gap: ' . esc_attr( $image_gap ) . 'rem; --items-per-slide: ' . esc_attr( $items_per_slide_desktop + 1 ) . ';',
+	)
+);
+
+?>
+<div <?php echo $wrapper_attributes; ?>>
+	<div class="staggered-gallery-container">
+		<div class="staggered-gallery-track">
+			<?php foreach ( $images as $index => $image ) : ?>
+				<div class="gallery-item" data-stagger-index="<?php echo esc_attr( $index ); ?>">
+					<div class="image-wrapper">
+						<img 
+							src="<?php echo esc_url( $image['url'] ); ?>" 
+							alt="<?php echo esc_attr( isset( $image['alt'] ) ? $image['alt'] : '' ); ?>"
+							loading="lazy"
+						/>
+					</div>
+				</div>
+			<?php endforeach; ?>
+		</div>
+	</div>
+</div>]]></content>
+  </file>
+</artefact>

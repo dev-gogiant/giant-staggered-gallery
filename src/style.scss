@@ -1,0 +1,386 @@
+/**
+ * Frontend styles for the Staggered Gallery block
+ */
+
+.wp-block-telex-staggered-gallery-slider {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	padding: 4rem 0;
+
+	&.alignwide,
+	&.alignfull {
+		margin-left: auto;
+		margin-right: auto;
+	}
+
+	// Fade overlay on left edge - covers the half image
+	&::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		width: calc((100% / var(--items-per-slide, 5)) * 0.5 + 2%);
+		background: linear-gradient(to right, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 100%);
+		z-index: 10;
+		pointer-events: none;
+	}
+
+	// Fade overlay on right edge - covers the half image
+	&::after {
+		content: '';
+		position: absolute;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		width: calc((100% / var(--items-per-slide, 5)) * 0.5 + 2%);
+		background: linear-gradient(to left, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 100%);
+		z-index: 10;
+		pointer-events: none;
+	}
+}
+
+.staggered-gallery-container {
+	position: relative;
+	width: 100%;
+	overflow: visible;
+}
+
+.staggered-gallery-track {
+	display: flex;
+	transition: transform 0.1s linear;
+	padding: 2rem 0;
+	will-change: transform;
+
+	@media (max-width: 1024px) {
+		padding: 1.5rem 0;
+	}
+
+	@media (max-width: 768px) {
+		padding: 1rem 0;
+	}
+
+	// Fade transition style
+	&.fade-transition {
+		transition: opacity 0.6s ease-in-out;
+	}
+
+	// Slide transition style
+	&.slide-transition {
+		transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+}
+
+.gallery-item {
+	position: relative;
+	opacity: 0;
+	transform: translateY(40px);
+	transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+				transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+
+	&.revealed {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	// Cloned items should always be visible
+	&.clone {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	@for $i from 0 through 7 {
+		&:nth-child(#{$i + 1}) {
+			transition-delay: #{$i * 0.1}s;
+		}
+	}
+}
+
+.image-wrapper {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	border-radius: 0;
+	background: #f0f0f0;
+	transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+				box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+	img {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	@media (hover: hover) {
+		&:hover {
+			transform: translateY(-12px) scale(1.03);
+			box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
+
+			img {
+				transform: scale(1.08);
+			}
+		}
+	}
+}
+
+// Aspect ratio variations
+.aspect-ratio-1-1 .image-wrapper {
+	padding-bottom: 100%;
+}
+
+.aspect-ratio-3-4 .image-wrapper {
+	padding-bottom: 133.33%;
+}
+
+.aspect-ratio-4-3 .image-wrapper {
+	padding-bottom: 75%;
+}
+
+.aspect-ratio-16-9 .image-wrapper {
+	padding-bottom: 56.25%;
+}
+
+.aspect-ratio-2-3 .image-wrapper {
+	padding-bottom: 150%;
+}
+
+// Gap variations - using CSS custom properties
+.staggered-gallery-track {
+	gap: var(--gallery-gap, 0rem);
+}
+
+// Dynamic items per slide using CSS custom properties
+.gallery-item {
+	flex: 0 0 calc((100% - (var(--gallery-gap, 0rem) * (var(--items-per-slide, 5) - 1))) / var(--items-per-slide, 5));
+}
+
+// Vertical stagger when enabled
+.enable-stagger {
+	.gallery-item {
+		// Desktop: variable columns
+		&:nth-child(8n+1) { margin-top: 0; }
+		&:nth-child(8n+2) { margin-top: 3rem; }
+		&:nth-child(8n+3) { margin-top: -2rem; }
+		&:nth-child(8n+4) { margin-top: 2rem; }
+		&:nth-child(8n+5) { margin-top: -1rem; }
+		&:nth-child(8n+6) { margin-top: 2.5rem; }
+		&:nth-child(8n+7) { margin-top: -1.5rem; }
+		&:nth-child(8n) { margin-top: 1.5rem; }
+
+		// Tablet
+		@media (max-width: 1024px) {
+			&:nth-child(8n+1),
+			&:nth-child(8n+2),
+			&:nth-child(8n+3),
+			&:nth-child(8n+4),
+			&:nth-child(8n+5),
+			&:nth-child(8n+6),
+			&:nth-child(8n+7),
+			&:nth-child(8n) {
+				margin-top: 0;
+			}
+
+			&:nth-child(6n+1) { margin-top: 0; }
+			&:nth-child(6n+2) { margin-top: 2.5rem; }
+			&:nth-child(6n+3) { margin-top: -1.5rem; }
+			&:nth-child(6n+4) { margin-top: 2rem; }
+			&:nth-child(6n+5) { margin-top: -1rem; }
+			&:nth-child(6n) { margin-top: 1.5rem; }
+		}
+
+		// Mobile
+		@media (max-width: 768px) {
+			&:nth-child(6n+1),
+			&:nth-child(6n+2),
+			&:nth-child(6n+3),
+			&:nth-child(6n+4),
+			&:nth-child(6n+5),
+			&:nth-child(6n) {
+				margin-top: 0;
+			}
+
+			&:nth-child(4n+1) { margin-top: 0; }
+			&:nth-child(4n+2) { margin-top: 2rem; }
+			&:nth-child(4n+3) { margin-top: -1rem; }
+			&:nth-child(4n) { margin-top: 1.5rem; }
+		}
+	}
+}
+
+// Navigation Controls
+.gallery-controls {
+	position: absolute;
+	top: 50%;
+	width: 100%;
+	z-index: 20;
+	pointer-events: none;
+	display: flex;
+	justify-content: space-between;
+	padding: 0 1rem;
+	transform: translateY(-50%);
+
+	@media (max-width: 768px) {
+		padding: 0 0.5rem;
+	}
+}
+
+.gallery-control {
+	pointer-events: all;
+	border: none;
+	cursor: pointer;
+	transition: all 0.3s ease;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	line-height: 1;
+
+	&:hover:not(:disabled) {
+		transform: scale(1.1);
+		opacity: 1 !important;
+	}
+
+	&:disabled {
+		opacity: 0.3;
+		cursor: not-allowed;
+	}
+
+	// Arrow style
+	&.style-arrows {
+		border-radius: 4px;
+	
+		&::before {
+			content: '';
+			display: block;
+			width: 0;
+			height: 0;
+			border-style: solid;
+		}
+
+		&.prev::before {
+			border-width: 0.4em 0.6em 0.4em 0;
+			border-color: transparent currentColor transparent transparent;
+		}
+
+		&.next::before {
+			border-width: 0.4em 0 0.4em 0.6em;
+			border-color: transparent transparent transparent currentColor;
+		}
+	}
+
+	// Chevron style
+	&.style-chevrons {
+		border-radius: 50%;
+
+		&::before {
+			content: '';
+			display: block;
+			width: 0.4em;
+			height: 0.4em;
+			border-right: 2px solid currentColor;
+			border-bottom: 2px solid currentColor;
+		}
+
+		&.prev::before {
+			transform: rotate(135deg);
+		}
+
+		&.next::before {
+			transform: rotate(-45deg);
+		}
+	}
+
+	// Circle style
+	&.style-circles {
+		border-radius: 50%;
+		position: relative;
+
+		&::after {
+			content: '';
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: 50%;
+			height: 50%;
+			border-radius: 50%;
+			border: 2px solid currentColor;
+			transform: translate(-50%, -50%);
+		}
+
+		&::before {
+			content: '';
+			position: absolute;
+			top: 50%;
+			width: 0.3em;
+			height: 0.3em;
+			border-right: 2px solid currentColor;
+			border-bottom: 2px solid currentColor;
+		}
+
+		&.prev::before {
+			left: 55%;
+			transform: translate(-50%, -50%) rotate(135deg);
+		}
+
+		&.next::before {
+			left: 45%;
+			transform: translate(-50%, -50%) rotate(-45deg);
+		}
+	}
+
+	// Minimal style
+	&.style-minimal {
+		border-radius: 2px;
+		background: transparent !important;
+
+		&::before {
+			content: '';
+			display: block;
+			width: 1.5em;
+			height: 2px;
+			background: currentColor;
+			position: relative;
+		}
+
+		&::after {
+			content: '';
+			position: absolute;
+			top: 50%;
+			width: 0.6em;
+			height: 0.6em;
+			border-top: 2px solid currentColor;
+		}
+
+		&.prev::after {
+			left: 0.3em;
+			border-left: 2px solid currentColor;
+			transform: translateY(-50%) rotate(-45deg);
+		}
+
+		&.next::after {
+			right: 0.3em;
+			border-right: 2px solid currentColor;
+			transform: translateY(-50%) rotate(45deg);
+		}
+	}
+}
+
+// Accessibility
+@media (prefers-reduced-motion: reduce) {
+	.gallery-item,
+	.image-wrapper,
+	.image-wrapper img,
+	.gallery-control {
+		transition: none;
+	}
+	
+	.staggered-gallery-track {
+		animation: none !important;
+		transition: none !important;
+	}
+}

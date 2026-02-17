@@ -1,0 +1,106 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "telex/staggered-gallery-slider",
+	"version": "0.1.0",
+	"title": "Staggered Gallery Slider",
+	"category": "media",
+	"icon": "images-alt2",
+	"description": "A cinematic staggered image gallery with scroll reveal animations.",
+	"example": {
+		"attributes": {
+			"images": [
+				{
+					"id": 1,
+					"url": "https://via.placeholder.com/600x400",
+					"alt": "Gallery image 1"
+				},
+				{
+					"id": 2,
+					"url": "https://via.placeholder.com/600x400",
+					"alt": "Gallery image 2"
+				},
+				{
+					"id": 3,
+					"url": "https://via.placeholder.com/600x400",
+					"alt": "Gallery image 3"
+				}
+			]
+		}
+	},
+	"attributes": {
+		"images": {
+			"type": "array",
+			"default": [],
+			"items": {
+				"type": "object"
+			}
+		},
+		"align": {
+			"type": "string",
+			"default": "wide"
+		},
+		"autoScrollDuration": {
+			"type": "number",
+			"default": 5000
+		},
+		"aspectRatio": {
+			"type": "string",
+			"default": "1-1"
+		},
+		"imageGap": {
+			"type": "number",
+			"default": 0
+		},
+		"enableStagger": {
+			"type": "boolean",
+			"default": true
+		},
+		"itemsPerSlideDesktop": {
+			"type": "number",
+			"default": 4
+		},
+		"itemsPerSlideTablet": {
+			"type": "number",
+			"default": 3
+		},
+		"itemsPerSlideMobile": {
+			"type": "number",
+			"default": 2
+		},
+		"showControls": {
+			"type": "boolean",
+			"default": false
+		},
+		"controlsStyle": {
+			"type": "string",
+			"default": "arrows"
+		},
+		"controlsColor": {
+			"type": "string",
+			"default": "#000000"
+		},
+		"controlsBackground": {
+			"type": "string",
+			"default": "#ffffff"
+		},
+		"controlsSize": {
+			"type": "number",
+			"default": 48
+		},
+		"scrollStyle": {
+			"type": "string",
+			"default": "continuous"
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": ["wide", "full"]
+	},
+	"textdomain": "telex-staggered-gallery",
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"viewScript": "file:./view.js",
+	"render": "file:./render.php"
+}
